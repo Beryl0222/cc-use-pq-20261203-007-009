@@ -1,0 +1,78 @@
+{
+  "name": "toy-rail",
+  "left": [
+    {
+      "id": "a",
+      "group": "yard-east",
+      "mass": 1
+    },
+    {
+      "id": "b",
+      "group": "yard-west",
+      "mass": 1
+    }
+  ],
+  "right": [
+    {
+      "id": "x",
+      "group": "line-north",
+      "mass": 1
+    },
+    {
+      "id": "y",
+      "group": "line-south",
+      "mass": 1
+    }
+  ],
+  "features": [
+    "cold",
+    "common"
+  ],
+  "coefficients": [
+    0,
+    0
+  ],
+  "temperature": 1,
+  "arcs": [
+    {
+      "id": "ax",
+      "from": "a",
+      "to": "x",
+      "base": 0,
+      "feature": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "ay",
+      "from": "a",
+      "to": "y",
+      "base": 2,
+      "feature": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "bx",
+      "from": "b",
+      "to": "x",
+      "base": 2,
+      "feature": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "by",
+      "from": "b",
+      "to": "y",
+      "base": 0,
+      "feature": [
+        1,
+        1
+      ]
+    }
+  ]
+}
