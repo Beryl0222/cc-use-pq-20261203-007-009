@@ -1,0 +1,27 @@
+{
+  "name": "two-level-rollup",
+  "left": [
+    {"id": "a1", "group": "A", "mass": 1},
+    {"id": "a2", "group": "A", "mass": 1},
+    {"id": "b1", "group": "B", "mass": 0.6},
+    {"id": "b2", "group": "B", "mass": 1.4}
+  ],
+  "right": [
+    {"id": "p", "group": "P", "mass": 1},
+    {"id": "q", "group": "P", "mass": 1},
+    {"id": "r", "group": "R", "mass": 0.6},
+    {"id": "s", "group": "R", "mass": 1.4}
+  ],
+  "features": ["cold"],
+  "coefficients": [0],
+  "temperature": 1,
+  "arcs": [
+    {"id": "a1p", "from": "a1", "to": "p", "base": 0, "feature": [0]},
+    {"id": "a2q", "from": "a2", "to": "q", "base": 0, "feature": [0]},
+    {"id": "a2p", "from": "a2", "to": "p", "base": 0, "feature": [0]},
+    {"id": "b1r", "from": "b1", "to": "r", "base": 0, "feature": [0]},
+    {"id": "b1s", "from": "b1", "to": "s", "base": 0, "feature": [0]},
+    {"id": "b2r", "from": "b2", "to": "r", "base": 0, "feature": [0]},
+    {"id": "b2s", "from": "b2", "to": "s", "base": 1.5, "feature": [0]}
+  ]
+}

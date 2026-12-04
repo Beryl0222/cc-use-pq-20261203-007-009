@@ -17,6 +17,7 @@ import {closures} from './analysis/closures.js';
 import {checkDirection} from './analysis/check-direction.js';
 import {schedule} from './analysis/jobs.js';
 import {difference} from './analysis/metrics.js';
+import {rollup,expand} from './analysis/rollup.js';
 import {readProblem,readRules} from './domain/problem.js';
 import {need,quantity,record} from './domain/validate.js';
 import {featureAdjoint,linearRules} from './numeric/adjoint.js';
@@ -183,6 +184,28 @@ const methods = {
     await save(output,result);
     return {spent:result.spent,processed:result.processed};
   },
+  async rollup(args:string[]) {
+    count(args,3,4);
+    const [input,request,output,options]=args;
+    distinguish(output,input,request,options);
+    const result=rollup(readProblem(await read(input)),readRules(await optional(options)),await read(request));
+    await save(output,result);
+    return {state:result.state,verdict:result.verdict,
+      blocks:result.blocks.length,
+      direct:result.blocks.filter(b=>b.verdict==='direct').length,
+      refineSupport:result.blocks.filter(b=>b.verdict==='refine-support').length,
+      refineCost:result.blocks.filter(b=>b.verdict==='refine-cost').length};
+  },
+  async expand(args:string[]) {
+    count(args,3,4);
+    const [input,request,output,options]=args;
+    distinguish(output,input,request,options);
+    const result=expand(readProblem(await read(input)),readRules(await optional(options)),await read(request));
+    await save(output,result);
+    if (result.state!=='expanded') return {state:result.state,checks:0,marginResidual:null};
+    return {state:result.state,checks:result.checks.length,
+      marginResidual:result.conservation.marginResidual};
+  },
 };
 const help=[
   'solve PROBLEM OUTPUT [RULES] [CHECKPOINT]',
@@ -202,6 +225,8 @@ const help=[
   'select PROBLEM REQUEST OUTPUT [RULES]',
   'closures PROBLEM REQUEST OUTPUT [RULES]',
   'batch REQUEST OUTPUT',
+  'rollup PROBLEM REQUEST OUTPUT [RULES]',
+  'expand PROBLEM REQUEST OUTPUT [RULES]',
 ];
 
 export async function main(argv:string[]) {

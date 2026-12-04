@@ -31,4 +31,23 @@ npm run acceptance
 - `closures` 接收若干带名称的断边组，分别从相同的未执行计划重新求解。`frontier` 批量比较参数；`select` 对每组结果应用调用方的上下界后保留互不压倒的候选。
 - `batch` 在一次可控预算下顺次处理多个独立算例。用 `npm start -- help` 查看所有参数。
 
+### 两级批次与可展开组（`rollup` / `expand`）
+
+计划端把多趟小班次临时合成一条时，`rollup` 在节点已有的 `group` 上构造可展开的两级结构：组节点货量是成员真实货量之和，组连接只汇总真实存在的明细边。聚合前后都用 Kahan 求和核对两侧守恒（`conservation` 的各 `delta` 必须为零）。每个组对（block）带一份可回查证据：
+
+- `verdict`：`direct` 表示成员在正货量节点间完全可替代且代价差不超过 `costTolerance`，组级结果可直接提升回明细；`refine-support` 表示存在隐蔽禁配（`forbiddenPairs` 逐条点名缺失的 `from→to`）；`refine-cost` 表示成员可替代但代价差超过容差（给出 `costSpread`）。后两类保留为仍需精化的组，并说明是支撑还是代价差使其无法直接使用。
+- `capacity` 在**真实明细网络**上以成员货量为节点容量做最大流，给出该组对真正可实现的组量；达不到完整组目标时 `shortageCut` 给出割证书（来源、目的地、缺口）。组级求解的每条 `plan.flows` 同时附上 `capacity` 与 `fitsCapacity`，数值合理但拆回原班次无法履约的组量不会被隐瞒。
+- `fingerprint` 覆盖该组的成员、明细边、代价和容差。再次算时传 `previous` 与 `changedArcs`（或置 `groupingChanged`），`reuse` 核定哪些证据仍可独立复用：改一条明细边只作废含该边的组，改分组规则则全部作废，未触碰且指纹一致的组保留 `reusable=true`。
+
+`expand` 接收调用方的组级目标量，先在真实班次上完整求解明细问题，再逐条核对目标量：容量内的 `direct` 组可直接落地；需精化的组按 `support` 或 `cost-gap` 标记，超容量目标标 `blocked`。展开后再次在真实班次上核对两侧守恒（`marginResidual`）与每组明细合计（`blockTotals`）。
+
+只给组级目标权重时（请求中的 `weights`，可带 `low/high` 有效区间），权重只加到该组**真正可达**的明细边上，禁配或不可达边保持零而不会被平均摊到；声明区间上界超过 `capacity` 的权重被拒绝并记入 `rejected`。`direction:true` 时在明细母图上计算约束方向，并把每条明细方向按组对汇总回 `groupResponse`，可直接对照实际组量与明细方向。
+
+```sh
+npm start -- rollup examples/rollup.json examples/rollup-request.json /tmp/rolled.json
+npm start -- expand examples/rollup.json /tmp/expand-request.json /tmp/detail.json
+```
+
+示例 `examples/rollup.json` 中 `B:R` 组成员完全可替代（其中一条边代价更高，用于演示代价差），`A:P` 组藏有一条隐蔽禁配 `a1→q`，但母图整体仍可行。
+
 核心入口也可通过 `artifact/run`、`support/prepare` 和 `numeric/adjoint` 独立调用，数值求解只依赖本地数据。

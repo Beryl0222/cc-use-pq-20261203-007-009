@@ -1,0 +1,8 @@
+{
+  "costTolerance": 0.1,
+  "direction": true,
+  "weights": [
+    {"fromGroup": "A", "toGroup": "P", "weight": 1, "low": 0, "high": 2},
+    {"fromGroup": "B", "toGroup": "R", "weight": -2, "low": 0, "high": 1.4}
+  ]
+}

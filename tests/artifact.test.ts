@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {read,save} from '../src/artifact/files.js';
 import {readRules} from '../src/domain/problem.js';
 import {fromArtifact,replay,seal} from '../src/artifact/run.js';
-import {acceptance} from './acceptance.js';
+import {acceptance,rollupAcceptance} from './acceptance.js';
 import {example} from './support.js';
 
 test('实际命令的续算、导数、对比以及重算校验可独立重复', async () => {
@@ -43,4 +43,10 @@ test('不可行诊断也能复验，但它不能当分配结果使用', () => {
   a.equal(item.result.state,'infeasible');
   a.equal(replay(item).equal,true);
   a.throws(()=>fromArtifact(item),/可行制品/);
+});
+
+test('两级批次的组级证据、展开守恒与禁配判定可经命令行复算', async () => {
+  const r=await rollupAcceptance();
+  a.equal(r.verdict,'partial');
+  a.equal(r.expanded,'expanded');
 });

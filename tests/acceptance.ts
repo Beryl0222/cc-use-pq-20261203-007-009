@@ -8,7 +8,6 @@ import {fileURLToPath} from 'node:url';
 import type {seal} from '../src/artifact/run.js';
 import {digest} from '../src/artifact/canonical.js';
 import {example,forced} from './support.js';
-
 const executable=fileURLToPath(new URL('../src/main.js',import.meta.url));
 function invoke(args:string[]) {
   return spawnSync(process.execPath,[executable,...args],{encoding:'utf8',timeout:3000});
@@ -78,3 +77,41 @@ export async function acceptance() {
 }
 
 if (process.argv[1]===fileURLToPath(import.meta.url)) console.log(JSON.stringify(await acceptance()));
+
+const rollupInput=fileURLToPath(new URL('../../examples/rollup.json',import.meta.url));
+
+export async function rollupAcceptance() {
+  const root=await mkdtemp(join(tmpdir(),'rail-rollup-'));
+  const file=(name:string)=>join(root,name+'.json');
+  const put=(name:string,data:unknown)=>writeFile(file(name),JSON.stringify(data));
+  const get=async<T>(name:string):Promise<T>=>JSON.parse(await readFile(file(name),'utf8'));
+  try {
+    await put('request',{costTolerance:0.1,direction:true,weights:[
+      {fromGroup:'A',toGroup:'P',weight:1,low:0,high:2},
+      {fromGroup:'B',toGroup:'R',weight:-2,low:0,high:1.4},
+    ]});
+    const summary=run('rollup',rollupInput,file('request'),file('rolled'));
+    a.equal(summary.state,'evaluated');
+    a.equal(summary.verdict,'partial');
+    a.equal(summary.refineSupport,1);
+    a.equal(summary.refineCost,1);
+    const rolled = await get<any>('rolled');
+    a.equal(rolled.blocks.find((b:any)=>b.key==='A:P').verdict,'refine-support');
+    a.deepEqual(rolled.blocks.find((b:any)=>b.key==='A:P').forbiddenPairs,[{from:'a1',to:'q'}]);
+    a.equal(rolled.blocks.find((b:any)=>b.key==='B:R').verdict,'refine-cost');
+    a.ok(Math.abs(rolled.conservation.total.delta)<1e-12);
+    a.equal(rolled.direction.rejected.length,0);
+    await put('expand',{costTolerance:0.1,flows:[
+      {fromGroup:'A',toGroup:'P',flow:2},{fromGroup:'B',toGroup:'R',flow:2},
+    ]});
+    const expanded=run('expand',rollupInput,file('expand'),file('detail'));
+    a.equal(expanded.state,'expanded');
+    a.ok(expanded.marginResidual!<1e-9);
+    const detail = await get<any>('detail');
+    a.deepEqual(detail.checks.map((c:any)=>[c.fromGroup+':'+c.toGroup,c.reason,c.state]),
+      [['A:P','support','needs-refinement'],['B:R','cost-gap','needs-refinement']]);
+    return {verdict:summary.verdict,expanded:expanded.state};
+  } finally {
+    await rm(root,{recursive:true,force:true});
+  }
+}

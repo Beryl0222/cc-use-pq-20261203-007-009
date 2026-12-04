@@ -1,0 +1,7 @@
+{
+  "costTolerance": 0.1,
+  "flows": [
+    {"fromGroup": "A", "toGroup": "P", "flow": 2},
+    {"fromGroup": "B", "toGroup": "R", "flow": 2}
+  ]
+}
